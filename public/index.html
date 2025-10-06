@@ -1,0 +1,115 @@
+<!doctype html>
+<html>
+
+<head>
+    <meta charset="utf-8" />
+    <title>100x Voicebot Demo – Radhika Thota</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 28px;
+            max-width: 800px;
+            margin: auto;
+            line-height: 1.5;
+            background: #fafafa;
+        }
+
+        button {
+            padding: 12px 18px;
+            font-size: 16px;
+            border: none;
+            border-radius: 8px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        #transcript,
+        #response {
+            margin-top: 16px;
+            padding: 12px;
+            border-radius: 8px;
+            background: white;
+            box-shadow: 0 0 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .example {
+            margin-top: 12px;
+            color: #555;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>100x — Stage 1 Voicebot Demo (Radhika Thota)</h1>
+    <p>Click <strong>Start</strong> and ask a question. The bot will reply out loud! 🎤🤖</p>
+
+    <button id="startBtn">🎙️ Start Listening</button>
+
+    <div id="transcript">You haven’t asked anything yet.</div>
+    <div id="response"></div>
+
+    <div class="example">
+        <strong>Try asking:</strong>
+        <ul>
+            <li>What should we know about your life story in a few sentences?</li>
+            <li>What’s your #1 superpower?</li>
+            <li>What are the top 3 areas you’d like to grow in?</li>
+            <li>What misconception do your coworkers have about you?</li>
+            <li>How do you push your boundaries and limits?</li>
+        </ul>
+    </div>
+
+    <script>
+        const startBtn = document.getElementById('startBtn');
+        const transcriptDiv = document.getElementById('transcript');
+        const responseDiv = document.getElementById('response');
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const rec = SpeechRecognition ? new SpeechRecognition() : null;
+
+        if (rec) {
+            rec.lang = 'en-IN';
+            rec.interimResults = false;
+            rec.maxAlternatives = 1;
+
+            startBtn.onclick = () => {
+                transcriptDiv.innerText = 'Listening... please speak.';
+                rec.start();
+            };
+
+            rec.onresult = async (evt) => {
+                const text = evt.results[0][0].transcript;
+                transcriptDiv.innerText = 'You: ' + text;
+                responseDiv.innerText = 'Thinking...';
+
+                try {
+                    const res = await fetch('/api/respond', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ question: text })
+                    });
+                    const data = await res.json();
+                    const botText = data.answer || "Sorry, I couldn't reply.";
+                    responseDiv.innerText = 'Bot: ' + botText;
+
+                    const utter = new SpeechSynthesisUtterance(botText);
+                    window.speechSynthesis.speak(utter);
+                } catch (err) {
+                    responseDiv.innerText = 'Error connecting to server.';
+                }
+            };
+
+            rec.onerror = (e) => transcriptDiv.innerText = 'Speech error: ' + e.error;
+        } else {
+            transcriptDiv.innerText = "SpeechRecognition not supported in this browser.";
+        }
+    </script>
+</body>
+
+</html>
